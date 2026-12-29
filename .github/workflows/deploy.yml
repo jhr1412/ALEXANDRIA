@@ -1,0 +1,46 @@
+name: Deploy ALEXANDRIA to AWS
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check server syntax
+        run: |
+          cd server
+          npm install
+          npm run check
+
+  deploy:
+    needs: verify
+    if: ${{ vars.RELEASE_BUCKET != '' && vars.AWS_ROLE_ARN != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ap-northeast-2
+
+      - name: Package & Upload release to S3
+        run: |
+          zip -r release.zip index.html styles.css app.js server/
+          aws s3 cp release.zip "s3://${{ vars.RELEASE_BUCKET }}/releases/current.zip"
+
+      - name: Trigger Auto Scaling Instance Refresh
+        if: ${{ vars.ASG_NAME != '' }}
+        run: |
+          aws autoscaling start-instance-refresh --auto-scaling-group-name "${{ vars.ASG_NAME }}"

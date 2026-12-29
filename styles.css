@@ -2723,3 +2723,63 @@ body {
       rgba(0, 0, 0, 0.22) 100%
     );
 }
+
+/* 내 음악 (MP3) 리스트 */
+.sound-popover {
+  width: 268px;
+}
+
+.custom-sound-section {
+  border-top: 1px dashed var(--line-soft);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.custom-sound-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+
+.custom-sound-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.custom-sound-play {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border: 1px solid var(--line-soft);
+  background: #fff;
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.custom-sound-play.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.custom-sound-del {
+  border: none;
+  background: transparent;
+  color: var(--danger);
+  font-size: 0.95rem;
+  cursor: pointer;
+  padding: 2px 6px;
+}

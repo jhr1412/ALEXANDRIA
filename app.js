@@ -168,6 +168,9 @@ const propSizeInput = document.getElementById("prop-size-input");
 const propSizeValEl = document.getElementById("prop-size-val");
 const propPreviewIconEl = document.getElementById("prop-preview-icon");
 const propPlaceBtns = document.querySelectorAll(".prop-place-btn");
+const propSlotGridEl = document.getElementById("prop-slot-grid");
+const propRowSelect = document.getElementById("prop-row-select");
+const propColSelect = document.getElementById("prop-col-select");
 const propXInput = document.getElementById("prop-x-input");
 const propYInput = document.getElementById("prop-y-input");
 const propXValEl = document.getElementById("prop-x-val");
@@ -178,6 +181,8 @@ const soundBtnLabelEl = document.getElementById("sound-btn-label");
 const soundPopoverEl = document.getElementById("sound-popover");
 const soundOptBtns = document.querySelectorAll(".sound-opt-btn");
 const soundVolumeInput = document.getElementById("sound-volume-input");
+const soundUploadInput = document.getElementById("sound-upload-input");
+const customSoundListEl = document.getElementById("custom-sound-list");
 
 const bookDetailModalEl = document.getElementById("book-detail-modal");
 const detailStatusBadgeEl = document.getElementById("detail-status-badge");
@@ -224,6 +229,8 @@ const publisherInput = document.getElementById("book-publisher");
 const recordedDateInput = document.getElementById("book-recorded-date");
 const readDateInput = document.getElementById("book-read-date");
 const bookShelfSelect = document.getElementById("book-shelf-select");
+const bookRowSelect = document.getElementById("book-row-select");
+const bookColSelect = document.getElementById("book-col-select");
 const statusSelect = document.getElementById("book-status");
 const tagsInput = document.getElementById("book-tags");
 const colorInput = document.getElementById("book-color");
@@ -1409,6 +1416,25 @@ function compressImageFile(file) {
   });
 }
 
+function populateBookRowColSelects(shelfId, selectedRow = "auto", selectedCol = "auto") {
+  const shelf = state.shelves.find((s) => s.id === shelfId) || getActiveShelf();
+  const rows = Math.max(1, Number(shelf.rows) || 3);
+  const cols = Math.max(1, Number(shelf.cols) || 1);
+
+  bookRowSelect.innerHTML = `<option value="auto">자동 빈 칸</option>`;
+  for (let r = 0; r < rows; r++) {
+    bookRowSelect.innerHTML += `<option value="${r}">${r + 1}단</option>`;
+  }
+
+  bookColSelect.innerHTML = `<option value="auto">자동 빈 칸</option>`;
+  for (let c = 0; c < cols; c++) {
+    bookColSelect.innerHTML += `<option value="${c}">${c + 1}칸</option>`;
+  }
+
+  bookRowSelect.value = selectedRow === "auto" ? "auto" : String(Math.min(Number(selectedRow) || 0, rows - 1));
+  bookColSelect.value = selectedCol === "auto" ? "auto" : String(Math.min(Number(selectedCol) || 0, cols - 1));
+}
+
 function populateShelfSelect(selectedShelfId) {
   bookShelfSelect.innerHTML = "";
   state.shelves.forEach((s) => {
@@ -1419,6 +1445,10 @@ function populateShelfSelect(selectedShelfId) {
   });
   bookShelfSelect.value = selectedShelfId || getActiveShelf().id;
 }
+
+bookShelfSelect.addEventListener("change", () => {
+  populateBookRowColSelects(bookShelfSelect.value, "auto", "auto");
+});
 
 function openMemo(book = null) {
   formErrorEl.classList.add("hidden");
@@ -1435,6 +1465,7 @@ function openMemo(book = null) {
     recordedDateInput.value = book.recordedDate || getTodayString();
     readDateInput.value = book.readDate || "";
     populateShelfSelect(book.shelfId);
+    populateBookRowColSelects(book.shelfId || getActiveShelf().id, book.row ?? 0, book.col ?? 0);
     statusSelect.value = book.status || "completed";
     tagsInput.value = (book.tags || []).join(", ");
     colorInput.value = book.color || BOOK_COLORS[0];
@@ -1464,6 +1495,7 @@ function openMemo(book = null) {
     memoForm.reset();
     recordedDateInput.value = getTodayString();
     populateShelfSelect(getActiveShelf().id);
+    populateBookRowColSelects(getActiveShelf().id, "auto", "auto");
     statusSelect.value = "completed";
     colorInput.value = BOOK_COLORS[state.books.length % BOOK_COLORS.length];
     thicknessInput.value = 44;
@@ -1963,14 +1995,14 @@ memoForm.addEventListener("submit", (event) => {
     summary: summaryInput.value.trim(),
   };
 
-  const slot = existing
-    ? { row: existing.row ?? 0, col: existing.col ?? 0 }
-    : findFirstAvailableSlot(targetShelf, draftEntry);
+  const autoSlot = findFirstAvailableSlot(targetShelf, draftEntry);
+  const chosenRow = bookRowSelect.value === "auto" ? (existing ? existing.row ?? 0 : autoSlot.row) : Number(bookRowSelect.value);
+  const chosenCol = bookColSelect.value === "auto" ? (existing ? existing.col ?? 0 : autoSlot.col) : Number(bookColSelect.value);
 
   const entry = {
     ...draftEntry,
-    row: slot.row,
-    col: slot.col,
+    row: chosenRow,
+    col: chosenCol,
     order: existing ? existing.order ?? 0 : state.books.length,
   };
 
@@ -2060,6 +2092,18 @@ function updatePropPlaceUI(place) {
   propPlaceBtns.forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.place === selectedPropPlace);
   });
+  propSlotGridEl.classList.toggle("hidden", selectedPropPlace === "top");
+}
+
+function populatePropRowColSelects(shelf, selectedRow = 0, selectedCol = 0) {
+  const rows = Math.max(1, Number(shelf.rows) || 3);
+  const cols = Math.max(1, Number(shelf.cols) || 1);
+  propRowSelect.innerHTML = "";
+  for (let r = 0; r < rows; r++) propRowSelect.innerHTML += `<option value="${r}">${r + 1}단</option>`;
+  propColSelect.innerHTML = "";
+  for (let c = 0; c < cols; c++) propColSelect.innerHTML += `<option value="${c}">${c + 1}칸</option>`;
+  propRowSelect.value = String(Math.min(Math.max(0, Number(selectedRow) || 0), rows - 1));
+  propColSelect.value = String(Math.min(Math.max(0, Number(selectedCol) || 0), cols - 1));
 }
 
 function updatePropPreview() {
@@ -2079,12 +2123,17 @@ function updatePropPreview() {
 }
 
 function openPropModal(prop = null) {
+  const shelf = prop
+    ? state.shelves.find((s) => s.id === prop.shelfId) || getActiveShelf()
+    : getActiveShelf();
+
   if (prop) {
     editingPropId = prop.id;
     selectedPropType = prop.type || "plant";
     propSizeInput.value = prop.size || 42;
     propXInput.value = typeof prop.freeX === "number" ? prop.freeX : 82;
     propYInput.value = Number(prop.freeY) || 0;
+    populatePropRowColSelects(shelf, prop.row === -1 ? 0 : prop.row ?? 0, prop.col ?? 0);
     updatePropPlaceUI(prop.row === -1 ? "top" : "inside");
     propModalTitleEl.textContent = "소품 크기 · 위치 수정";
     deletePropBtn.classList.remove("hidden");
@@ -2094,6 +2143,7 @@ function openPropModal(prop = null) {
     propSizeInput.value = 42;
     propXInput.value = 82;
     propYInput.value = 0;
+    populatePropRowColSelects(shelf, 0, 0);
     updatePropPlaceUI("inside");
     propModalTitleEl.textContent = "책장 소품 놓기";
     deletePropBtn.classList.add("hidden");
@@ -2149,7 +2199,8 @@ function initPropPicker() {
     if (!state.props) state.props = [];
     const found = ALL_PROPS.find((p) => p.type === selectedPropType) || ALL_PROPS[0];
     const size = Number(propSizeInput.value) || 42;
-    const targetRow = selectedPropPlace === "top" ? -1 : 0;
+    const targetRow = selectedPropPlace === "top" ? -1 : Number(propRowSelect.value) || 0;
+    const targetCol = selectedPropPlace === "top" ? 0 : Number(propColSelect.value) || 0;
     const freeX = Number(propXInput.value) || 82;
     const freeY = targetRow === -1 ? 0 : Number(propYInput.value) || 0;
 
@@ -2161,9 +2212,9 @@ function initPropPicker() {
         target.icon = found.icon;
         target.size = size;
         target.row = targetRow;
+        target.col = targetCol;
         target.freeX = freeX;
         target.freeY = freeY;
-        if (targetRow === -1) target.col = 0;
       }
       showToast("소품 설정을 수정했습니다.");
     } else {
@@ -2178,7 +2229,7 @@ function initPropPicker() {
         freeY,
         shelfId: shelf.id,
         row: targetRow,
-        col: 0,
+        col: targetCol,
         order: state.books.length + state.props.length,
       });
       showToast(`"${found.name}" 소품을 ${selectedPropPlace === "top" ? "책장 위에" : "책장에"} 놓았습니다.`);
@@ -2426,11 +2477,68 @@ detailNamuwikiBtn.addEventListener("click", () => {
   window.open(`https://namu.wiki/Search?q=${encodeURIComponent(detailBookRef.title)}`, "_blank", "noopener,noreferrer");
 });
 
-// 서재 ASMR 사운드 (Web Audio API 자체 생성)
+// 서재 ASMR 사운드 (Web Audio API) + 개인 MP3 업로드 (IndexedDB 저장)
 let audioCtx = null;
 let currentSoundGain = null;
 let activeSoundSource = null;
 let crackleTimer = null;
+let customAudioEl = null;
+let customAudioObjectUrl = null;
+let activeCustomTrackId = null;
+let customTracks = [];
+
+function openAudioDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error("IndexedDB unavailable"));
+    const req = indexedDB.open("alexandria_audio_db", 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains("tracks")) {
+        db.createObjectStore("tracks", { keyPath: "id" });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function loadCustomTracks() {
+  try {
+    const db = await openAudioDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction("tracks", "readonly");
+      const req = tx.objectStore("tracks").getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return [];
+  }
+}
+
+async function saveCustomTrack(track) {
+  try {
+    const db = await openAudioDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("tracks", "readwrite");
+      tx.objectStore("tracks").put(track);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {}
+}
+
+async function deleteCustomTrack(id) {
+  try {
+    const db = await openAudioDB();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction("tracks", "readwrite");
+      tx.objectStore("tracks").delete(id);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {}
+}
 
 function stopAmbientSound() {
   clearInterval(crackleTimer);
@@ -2441,10 +2549,76 @@ function stopAmbientSound() {
     } catch {}
     activeSoundSource = null;
   }
+  if (customAudioEl) {
+    customAudioEl.pause();
+    customAudioEl = null;
+  }
+  if (customAudioObjectUrl) {
+    URL.revokeObjectURL(customAudioObjectUrl);
+    customAudioObjectUrl = null;
+  }
+  activeCustomTrackId = null;
+}
+
+function renderCustomSoundList() {
+  customSoundListEl.innerHTML = "";
+  if (customTracks.length === 0) {
+    customSoundListEl.innerHTML = `<span style="font-size:0.74rem;color:var(--ink-muted)">업로드한 MP3가 없습니다.</span>`;
+    return;
+  }
+
+  customTracks.forEach((track) => {
+    const row = document.createElement("div");
+    row.className = "custom-sound-item";
+
+    const playBtn = document.createElement("button");
+    playBtn.type = "button";
+    playBtn.className = `custom-sound-play${activeCustomTrackId === track.id ? " active" : ""}`;
+    playBtn.textContent = `${activeCustomTrackId === track.id ? "🔊" : "🎵"} ${track.name}`;
+    playBtn.title = track.name;
+    playBtn.addEventListener("click", () => playCustomTrack(track));
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "custom-sound-del";
+    delBtn.textContent = "×";
+    delBtn.title = "삭제";
+    delBtn.addEventListener("click", async () => {
+      if (activeCustomTrackId === track.id) {
+        stopAmbientSound();
+        soundBtnLabelEl.textContent = "🎧 사운드";
+        soundOptBtns.forEach((b) => b.classList.toggle("active", b.dataset.sound === "none"));
+      }
+      await deleteCustomTrack(track.id);
+      customTracks = customTracks.filter((t) => t.id !== track.id);
+      renderCustomSoundList();
+    });
+
+    row.appendChild(playBtn);
+    row.appendChild(delBtn);
+    customSoundListEl.appendChild(row);
+  });
+}
+
+function playCustomTrack(track) {
+  stopAmbientSound();
+  activeCustomTrackId = track.id;
+  soundOptBtns.forEach((btn) => btn.classList.remove("active"));
+  soundBtnLabelEl.textContent = `🎵 ${track.name.slice(0, 8)}${track.name.length > 8 ? "…" : ""}`;
+
+  customAudioObjectUrl = URL.createObjectURL(track.blob);
+  customAudioEl = new Audio(customAudioObjectUrl);
+  customAudioEl.loop = true;
+  customAudioEl.volume = Number(soundVolumeInput.value) || 0.35;
+  customAudioEl.play().catch(() => {
+    showToast("오디오를 재생할 수 없습니다.");
+  });
+  renderCustomSoundList();
 }
 
 function startAmbientSound(mode) {
   stopAmbientSound();
+  renderCustomSoundList();
   const labels = { none: "🎧 사운드", rain: "🌧️ 빗소리", fire: "🔥 장작불", library: "📚 도서관" };
   soundBtnLabelEl.textContent = labels[mode] || "🎧 사운드";
   soundOptBtns.forEach((btn) => btn.classList.toggle("active", btn.dataset.sound === mode));
@@ -2507,7 +2681,7 @@ function startAmbientSound(mode) {
   activeSoundSource = noise;
 }
 
-function initSoundPicker() {
+async function initSoundPicker() {
   soundPickerBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     soundPopoverEl.classList.toggle("hidden");
@@ -2520,10 +2694,32 @@ function initSoundPicker() {
   });
 
   soundVolumeInput.addEventListener("input", () => {
-    if (currentSoundGain) {
-      currentSoundGain.gain.value = Number(soundVolumeInput.value);
-    }
+    const vol = Number(soundVolumeInput.value);
+    if (currentSoundGain) currentSoundGain.gain.value = vol;
+    if (customAudioEl) customAudioEl.volume = vol;
   });
+
+  soundUploadInput.addEventListener("change", async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    for (const file of files) {
+      const track = {
+        id: `trk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: file.name.replace(/\.[^/.]+$/, ""),
+        blob: file,
+      };
+      await saveCustomTrack(track);
+      customTracks.push(track);
+    }
+    renderCustomSoundList();
+    playCustomTrack(customTracks[customTracks.length - 1]);
+    soundUploadInput.value = "";
+    showToast(`${files.length}개의 음악을 추가했습니다.`);
+  });
+
+  customTracks = await loadCustomTracks();
+  renderCustomSoundList();
 }
 
 function initWelcomeScreen() {

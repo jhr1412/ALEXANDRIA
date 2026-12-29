@@ -96,13 +96,23 @@
               <button id="sound-picker-btn" class="icon-text-btn" type="button" title="서재 ASMR 사운드">
                 <span id="sound-btn-label">🎧 사운드</span>
               </button>
-              <div id="sound-popover" class="bg-popover hidden" role="dialog" aria-label="서재 사운드 선택">
-                <div class="bg-popover-title">서재 ASMR 사운드</div>
+              <div id="sound-popover" class="bg-popover sound-popover hidden" role="dialog" aria-label="서재 사운드 선택">
+                <div class="bg-popover-title">서재 사운드</div>
                 <div class="weather-options">
                   <button type="button" class="sound-opt-btn active" data-sound="none">끄기</button>
                   <button type="button" class="sound-opt-btn" data-sound="rain">🌧️ 빗소리</button>
                   <button type="button" class="sound-opt-btn" data-sound="fire">🔥 장작불</button>
                   <button type="button" class="sound-opt-btn" data-sound="library">📚 도서관</button>
+                </div>
+                <div class="custom-sound-section">
+                  <div class="sticker-section-head">
+                    <span class="bg-popover-title">내 음악 (MP3)</span>
+                    <label class="lookup-settings-btn file-label" title="MP3 등 오디오 파일 업로드">
+                      + 파일 추가
+                      <input id="sound-upload-input" type="file" accept="audio/*,.mp3" multiple hidden />
+                    </label>
+                  </div>
+                  <div id="custom-sound-list" class="custom-sound-list"></div>
                 </div>
                 <label class="bg-custom-row">
                   <span>볼륨</span>
@@ -274,6 +284,17 @@
               <div class="field">
                 <label for="book-shelf-select">놓을 책장</label>
                 <select id="book-shelf-select" name="shelfId"></select>
+              </div>
+
+              <div class="meta-grid">
+                <div class="field">
+                  <label for="book-row-select">놓을 단</label>
+                  <select id="book-row-select" name="row"></select>
+                </div>
+                <div class="field">
+                  <label for="book-col-select">놓을 칸</label>
+                  <select id="book-col-select" name="col"></select>
+                </div>
               </div>
 
               <div class="field">
@@ -542,6 +563,17 @@
           <div id="prop-placement-options" class="style-options">
             <button type="button" class="prop-place-btn active" data-place="inside">책장 안</button>
             <button type="button" class="prop-place-btn" data-place="top">책장 위</button>
+          </div>
+        </div>
+
+        <div id="prop-slot-grid" class="meta-grid">
+          <div class="field">
+            <label for="prop-row-select">놓을 단</label>
+            <select id="prop-row-select"></select>
+          </div>
+          <div class="field">
+            <label for="prop-col-select">놓을 칸</label>
+            <select id="prop-col-select"></select>
           </div>
         </div>
 

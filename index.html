@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALEXANDRIA · 나의 독서 책장</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- 첫 화면 (ALEXANDRIA 랜딩 & 닉네임 입력) -->
+    <section id="welcome-view" class="welcome-view" aria-label="ALEXANDRIA 시작 화면">
+      <div class="welcome-hero">
+        <span class="welcome-eyebrow">나만의 작은 도서관</span>
+        <h1 class="welcome-logo">ALEXANDRIA</h1>
+        <p class="welcome-desc">비어 있는 책장을 당신의 책과 문장으로 채워 보세요.</p>
+      </div>
+
+      <form id="nickname-form" class="welcome-form" novalidate>
+        <input
+          id="nickname-input"
+          type="text"
+          maxlength="20"
+          placeholder="사용할 닉네임을 입력하세요"
+          autocomplete="off"
+        />
+        <button class="welcome-enter-btn" type="submit">나의 책장으로 들어가기</button>
+      </form>
+      <p id="welcome-error" class="form-error hidden" role="alert"></p>
+    </section>
+
+    <!-- 메인 화면 (책장 / 문장 모아보기) -->
+    <main id="bookshelf-view" class="bookshelf-view hidden">
+      <header class="top-bar">
+        <div class="brand">
+          <div class="brand-left">
+            <button id="back-welcome-btn" class="brand-logo-btn" type="button" title="첫 화면으로 돌아가기">ALEXANDRIA</button>
+            <span id="user-greeting" class="user-greeting"></span>
+            <span class="brand-divider" aria-hidden="true"></span>
+            <h1 id="active-shelf-title" class="title">나의 책장</h1>
+            <span id="book-count" class="book-count">0권</span>
+            <button id="edit-shelf-btn" class="icon-text-btn" type="button" title="현재 책장 이름 및 디자인 수정">
+              책장 꾸미기
+            </button>
+          </div>
+          <button id="add-book-btn" class="add-btn" type="button" aria-label="새 독서 기록 작성" title="새 독서 기록 작성">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="top-actions">
+          <div class="theme-tools">
+            <div class="bg-picker-wrap">
+              <button id="bg-picker-btn" class="icon-text-btn bg-picker-btn" type="button" title="첫 페이지 바탕 색 변경">
+                <span id="bg-color-dot" class="bg-color-dot"></span>
+                <span>바탕 색</span>
+              </button>
+              <div id="bg-popover" class="bg-popover hidden" role="dialog" aria-label="바탕 색 선택">
+                <div class="bg-popover-title">바탕 색 선택</div>
+                <div id="bg-presets" class="bg-presets"></div>
+                <label class="bg-custom-row">
+                  <span>직접 고르기</span>
+                  <input id="page-bg-input" type="color" value="#f5efe6" />
+                </label>
+              </div>
+            </div>
+
+            <div class="bg-picker-wrap">
+              <button id="weather-picker-btn" class="icon-text-btn" type="button" title="배경 효과 및 스티커 설정">
+                <span id="weather-btn-label">배경 효과</span>
+              </button>
+              <div id="weather-popover" class="bg-popover effect-popover hidden" role="dialog" aria-label="배경 효과 및 스티커">
+                <div class="effect-header">
+                  <span class="bg-popover-title">배경 효과</span>
+                  <button id="weather-none-btn" class="weather-opt-btn active" data-weather="none" type="button">끄기</button>
+                </div>
+
+                <div class="effect-section-label">계절 · 테마</div>
+                <div id="weather-seasonal-options" class="weather-options"></div>
+
+                <div class="effect-section-label">감정 표현</div>
+                <div id="weather-emotion-options" class="weather-options"></div>
+
+                <div class="effect-section-label sticker-section-head">
+                  <span>배경 스티커 (클릭해서 붙이기)</span>
+                  <button id="clear-stickers-btn" class="sticker-clear-btn" type="button">모두 떼기</button>
+                </div>
+                <div id="sticker-palette" class="sticker-palette"></div>
+              </div>
+            </div>
+
+            <div class="bg-picker-wrap">
+              <button id="sound-picker-btn" class="icon-text-btn" type="button" title="서재 ASMR 사운드">
+                <span id="sound-btn-label">🎧 사운드</span>
+              </button>
+              <div id="sound-popover" class="bg-popover hidden" role="dialog" aria-label="서재 사운드 선택">
+                <div class="bg-popover-title">서재 ASMR 사운드</div>
+                <div class="weather-options">
+                  <button type="button" class="sound-opt-btn active" data-sound="none">끄기</button>
+                  <button type="button" class="sound-opt-btn" data-sound="rain">🌧️ 빗소리</button>
+                  <button type="button" class="sound-opt-btn" data-sound="fire">🔥 장작불</button>
+                  <button type="button" class="sound-opt-btn" data-sound="library">📚 도서관</button>
+                </div>
+                <label class="bg-custom-row">
+                  <span>볼륨</span>
+                  <input id="sound-volume-input" type="range" min="0" max="1" step="0.05" value="0.35" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="backup-group">
+            <button id="export-json-btn" class="ghost-btn" type="button" title="JSON 파일로 백업">JSON 내보내기</button>
+            <button id="export-md-btn" class="ghost-btn" type="button" title="마크다운 문서로 내보내기">MD 내보내기</button>
+            <label class="ghost-btn file-label" title="JSON 백업 파일 불러오기">
+              불러오기
+              <input id="import-json-input" type="file" accept=".json,application/json" hidden />
+            </label>
+          </div>
+        </div>
+      </header>
+
+      <!-- 책장 선택 & 보기 전환 바 -->
+      <nav class="shelf-switcher-bar" aria-label="책장 목록 및 보기 전환">
+        <div class="shelf-switcher-left">
+          <div id="shelf-tabs" class="shelf-tabs"></div>
+          <button id="add-shelf-btn" class="add-shelf-btn" type="button">+ 책장 추가</button>
+          <button id="add-prop-btn" class="add-shelf-btn" type="button">+ 소품 놓기</button>
+        </div>
+
+        <div class="view-tabs" role="tablist" aria-label="보기 전환">
+          <button id="tab-shelf" class="tab-btn active" type="button" role="tab" aria-selected="true">책장</button>
+          <button id="tab-covers" class="tab-btn" type="button" role="tab" aria-selected="false">표지</button>
+          <button id="tab-quotes" class="tab-btn" type="button" role="tab" aria-selected="false">문장 모음</button>
+          <button id="tab-stats" class="tab-btn" type="button" role="tab" aria-selected="false">통계</button>
+        </div>
+      </nav>
+
+      <!-- 검색 & 필터 바 -->
+      <section class="filter-bar" aria-label="검색 및 필터">
+        <div class="search-box">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input id="search-input" type="search" placeholder="제목, 저자, 인상깊은 문장, 태그 검색..." />
+        </div>
+
+        <div class="status-filters" role="group" aria-label="읽기 상태 필터">
+          <button class="filter-pill active" type="button" data-status="all">전체</button>
+          <button class="filter-pill" type="button" data-status="completed">완독</button>
+          <button class="filter-pill" type="button" data-status="reading">읽는 중</button>
+          <button class="filter-pill" type="button" data-status="wishlist">읽고 싶은 책</button>
+        </div>
+
+        <div id="tag-filters" class="tag-filters hidden" aria-label="태그 필터"></div>
+      </section>
+
+      <!-- 책장 섹션 -->
+      <section id="shelf-stage" class="shelf-stage" aria-label="책장">
+        <div id="shelf-top-zone" class="shelf-top-zone" aria-label="책장 위 소품 공간"></div>
+        <div class="bookshelf" id="bookshelf"></div>
+        <p id="shelf-drag-tip" class="drag-tip hidden">
+          책을 드래그해서 원하는 단·칸이나 다른 책장 탭으로 자유롭게 옮겨보세요.
+        </p>
+        <p id="empty-hint" class="empty-hint">
+          아직 책장이 비어 있어요. 우측 상단의 <strong>+</strong> 버튼을 눌러 첫 번째 책을 기록해 보세요.
+        </p>
+      </section>
+
+      <!-- 표지 갤러리 섹션 -->
+      <section id="covers-stage" class="covers-stage hidden" aria-label="표지 보기">
+        <div id="covers-grid" class="covers-grid"></div>
+        <p id="covers-empty-hint" class="empty-hint hidden">
+          표시할 책이 없어요. 우측 상단의 <strong>+</strong> 버튼으로 책을 추가해 보세요.
+        </p>
+      </section>
+
+      <!-- 인상깊은 문장 모아보기 섹션 -->
+      <section id="quotes-stage" class="quotes-stage hidden" aria-label="인상깊은 문장 모아보기">
+        <div id="quotes-list" class="quotes-list"></div>
+        <p id="quotes-empty-hint" class="empty-hint hidden">
+          아직 기록된 인상깊은 문장이 없어요. 책 메모장에서 마음에 남은 문장을 적어보세요.
+        </p>
+      </section>
+
+      <!-- 독서 통계 섹션 -->
+      <section id="stats-stage" class="stats-stage hidden" aria-label="독서 통계">
+        <div id="stats-content" class="stats-content"></div>
+      </section>
+    </main>
+
+    <!-- 메모장 화면 -->
+    <section id="memo-view" class="memo-view hidden" aria-label="독서 기록 메모장">
+      <div class="memo-paper">
+        <div class="memo-header">
+          <span class="memo-badge">독서 기록</span>
+          <div class="memo-header-actions">
+            <button id="namuwiki-btn" class="namuwiki-btn" type="button" title="현재 책 제목으로 나무위키 검색">
+              나무위키 검색 ↗
+            </button>
+            <button id="cancel-btn" class="close-btn" type="button" aria-label="닫기" title="닫기">×</button>
+          </div>
+        </div>
+
+        <!-- 도서 검색 자동 입력 -->
+        <div class="book-lookup">
+          <div class="lookup-header">
+            <label class="lookup-label" for="lookup-input">도서 검색으로 자동 채우기</label>
+            <button id="toggle-api-settings-btn" class="lookup-settings-btn" type="button">API 연동 설정</button>
+          </div>
+          <div id="api-settings-panel" class="api-settings-panel hidden">
+            <div class="api-settings-grid">
+              <div class="field">
+                <label for="api-provider-select">검색 엔진</label>
+                <select id="api-provider-select">
+                  <option value="auto">기본 통합 검색 (무료 · 키 불필요)</option>
+                  <option value="kakao">카카오 도서 검색 API (REST 키 필요)</option>
+                  <option value="aladin">알라딘 Open API (TTBKey 필요)</option>
+                </select>
+              </div>
+              <div id="api-key-field" class="field hidden">
+                <label id="api-key-label" for="api-key-input">API 키</label>
+                <input id="api-key-input" type="password" placeholder="발급받은 API 키를 입력하세요" />
+              </div>
+            </div>
+            <p class="api-help-text">
+              카카오(REST API 키) 또는 알라딘(TTBKey)을 연결하면 한국 도서의 제목·저자·출판사·고화질 표지까지 정확하게 자동 입력됩니다. 키는 현재 브라우저에만 저장됩니다.
+            </p>
+          </div>
+          <div class="lookup-row">
+            <input id="lookup-input" type="text" placeholder="책 제목, 저자 또는 ISBN을 검색해 보세요 (예: 채식주의자, 데미안, 어린 왕자)" />
+            <button id="lookup-btn" class="lookup-btn" type="button">검색</button>
+          </div>
+          <div id="lookup-status" class="lookup-status hidden"></div>
+          <div id="lookup-results" class="lookup-results hidden"></div>
+        </div>
+
+        <form id="memo-form" class="memo-form" novalidate>
+          <!-- 상단 메타데이터 영역 -->
+          <div class="meta-grid">
+            <div class="field field-full">
+              <label for="book-title">제목 <span class="required">*</span></label>
+              <input id="book-title" name="title" type="text" placeholder="책 제목을 입력하세요" required />
+            </div>
+
+            <div class="field">
+              <label for="book-author">저자</label>
+              <input id="book-author" name="author" type="text" placeholder="지은이" />
+            </div>
+
+            <div class="field">
+              <label for="book-publisher">출판사</label>
+              <input id="book-publisher" name="publisher" type="text" placeholder="출판사" />
+            </div>
+
+            <div class="field">
+              <label for="book-recorded-date">기록일</label>
+              <input id="book-recorded-date" name="recordedDate" type="date" />
+            </div>
+
+            <div class="field">
+              <label for="book-read-date">읽은 날짜</label>
+              <input id="book-read-date" name="readDate" type="date" />
+            </div>
+          </div>
+
+          <!-- 책등 커스터마이징 & 표지 이미지 업로드 -->
+          <div class="customize-panel">
+            <div class="customize-left">
+              <div class="field">
+                <label for="book-shelf-select">놓을 책장</label>
+                <select id="book-shelf-select" name="shelfId"></select>
+              </div>
+
+              <div class="field">
+                <label>읽기 상태 & 별점</label>
+                <div class="status-rating-row">
+                  <select id="book-status" name="status">
+                    <option value="completed">완독</option>
+                    <option value="reading">읽는 중</option>
+                    <option value="wishlist">읽고 싶은 책</option>
+                  </select>
+                  <div id="star-rating" class="star-rating" role="radiogroup" aria-label="별점">
+                    <button type="button" class="star-btn" data-value="1" aria-label="1점">★</button>
+                    <button type="button" class="star-btn" data-value="2" aria-label="2점">★</button>
+                    <button type="button" class="star-btn" data-value="3" aria-label="3점">★</button>
+                    <button type="button" class="star-btn" data-value="4" aria-label="4점">★</button>
+                    <button type="button" class="star-btn" data-value="5" aria-label="5점">★</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label>읽기 진행률 (페이지) <span id="progress-percent-badge" class="progress-badge">0%</span></label>
+                <div class="progress-inputs-row">
+                  <input id="book-current-page" type="number" min="0" placeholder="현재 p" />
+                  <span class="progress-slash">/</span>
+                  <input id="book-total-page" type="number" min="0" placeholder="전체 p" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label>책 배치 방향</label>
+                <div id="book-orientation-options" class="style-options">
+                  <button type="button" class="orient-btn active" data-orient="vertical">세로 세우기</button>
+                  <button type="button" class="orient-btn" data-orient="horizontal">가로 눕히기</button>
+                  <button type="button" class="orient-btn" data-orient="tilt-left">왼쪽 대각선</button>
+                  <button type="button" class="orient-btn" data-orient="tilt-right">오른쪽 대각선</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="book-tags">태그 (쉼표로 구분)</label>
+                <input id="book-tags" name="tags" type="text" placeholder="예: 소설, 인문, 인생책" />
+              </div>
+
+              <div class="field">
+                <label>책 디자인 (양식)</label>
+                <div id="book-style-options" class="style-options" role="radiogroup" aria-label="책 디자인">
+                  <button type="button" class="style-btn active" data-style="modern">현대 종이책</button>
+                  <button type="button" class="style-btn" data-style="hardcover">양장본</button>
+                  <button type="button" class="style-btn" data-style="scroll">동양 두루마리</button>
+                  <button type="button" class="style-btn" data-style="thread">동양 고서</button>
+                  <button type="button" class="style-btn" data-style="parchment">서양 양피지</button>
+                  <button type="button" class="style-btn" data-style="papyrus">이집트 파피루스</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label>책등 색상</label>
+                <div class="color-picker-row">
+                  <div id="color-swatches" class="color-swatches"></div>
+                  <input id="book-color" name="color" type="color" value="#6b3e2e" title="직접 색상 선택" />
+                </div>
+              </div>
+
+              <div class="meta-grid">
+                <div class="field">
+                  <label for="book-thickness">책등 두께: <span id="thickness-label">보통 (44px)</span></label>
+                  <input id="book-thickness" name="thickness" type="range" min="32" max="72" step="2" value="44" />
+                </div>
+
+                <div class="field">
+                  <label for="book-height">책 높이(길이): <span id="height-label">보통 (136px)</span></label>
+                  <input id="book-height" name="height" type="range" min="110" max="156" step="2" value="136" />
+                </div>
+              </div>
+
+              <div class="meta-grid">
+                <div class="field">
+                  <label for="book-title-font">책등 제목 폰트</label>
+                  <select id="book-title-font" name="titleFont">
+                    <option value="sans">기본 고딕</option>
+                    <option value="serif">명조 · 고전</option>
+                    <option value="cursive">감성 손글씨</option>
+                    <option value="mono">타자기 · 모노</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label for="book-title-size">제목 글자 크기: <span id="title-size-label">13px</span></label>
+                  <input id="book-title-size" name="titleSize" type="range" min="10" max="20" step="1" value="13" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label>제목 스타일 & 글자 색</label>
+                <div class="color-picker-row">
+                  <button type="button" id="title-bold-btn" class="orient-btn active">굵게</button>
+                  <button type="button" id="title-italic-btn" class="orient-btn">기울임</button>
+                  <button type="button" id="title-color-auto-btn" class="orient-btn active">자동 색</button>
+                  <input id="book-title-color" type="color" value="#fdfaf5" title="제목 글자 색 직접 선택" />
+                </div>
+              </div>
+            </div>
+
+            <div class="customize-right">
+              <div class="preview-box">
+                <span class="preview-title">책등 미리보기</span>
+                <div id="spine-preview" class="book-spine preview-spine">
+                  <span id="preview-spine-title" class="book-spine-title">제목</span>
+                  <span id="preview-spine-author" class="book-spine-author">저자</span>
+                </div>
+              </div>
+
+              <div class="cover-upload-box">
+                <span class="preview-title">표지 이미지</span>
+                <label class="cover-dropzone" for="book-cover-input">
+                  <img id="cover-preview-img" class="cover-preview-img hidden" alt="책 표지 미리보기" />
+                  <span id="cover-placeholder" class="cover-placeholder">이미지 업로드</span>
+                </label>
+                <input id="book-cover-input" type="file" accept="image/*" hidden />
+                <button id="remove-cover-btn" class="remove-cover-btn hidden" type="button">이미지 제거</button>
+              </div>
+            </div>
+          </div>
+
+          <hr class="memo-divider" />
+
+          <!-- 하단 본문 영역 -->
+          <div class="notes-stack">
+            <div class="field">
+              <label for="book-quotes">인상깊은 문장</label>
+              <textarea id="book-quotes" name="quotes" rows="3" placeholder="마음에 남은 문장을 기록해 보세요..."></textarea>
+            </div>
+
+            <div class="field">
+              <label for="book-thoughts">감상</label>
+              <textarea id="book-thoughts" name="thoughts" rows="4" placeholder="책을 읽고 느낀 생각이나 감정을 자유롭게 적어보세요..."></textarea>
+            </div>
+
+            <div class="field">
+              <label for="book-summary">줄거리</label>
+              <textarea id="book-summary" name="summary" rows="4" placeholder="핵심 줄거리나 내용을 정리해 보세요..."></textarea>
+            </div>
+
+            <div class="field reread-box">
+              <div class="reread-header">
+                <label>재독 (N회독) 기록</label>
+                <button id="add-reread-btn" class="lookup-settings-btn" type="button">+ 회독 추가</button>
+              </div>
+              <div id="reread-list" class="reread-list"></div>
+            </div>
+          </div>
+
+          <p id="form-error" class="form-error hidden" role="alert"></p>
+
+          <!-- 하단 버튼 -->
+          <div class="memo-footer">
+            <button id="delete-btn" class="delete-btn hidden" type="button">삭제</button>
+            <button id="save-btn" class="save-btn" type="submit">저장</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <!-- 책장 추가 / 디자인 설정 모달 -->
+  <div id="shelf-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shelf-modal-title">
+    <div class="modal-card">
+      <div class="memo-header">
+        <span id="shelf-modal-title" class="memo-badge">책장 꾸미기</span>
+        <button id="close-shelf-modal-btn" class="close-btn" type="button" aria-label="닫기">×</button>
+      </div>
+
+      <form id="shelf-form" class="memo-form">
+        <div class="field">
+          <label for="shelf-name-input">책장 이름 <span class="required">*</span></label>
+          <input id="shelf-name-input" type="text" placeholder="예: 거실 책장, 소설 모음" required />
+        </div>
+
+        <div class="meta-grid">
+          <div class="field">
+            <label for="shelf-rows-input">단 수 (가로 선반): <strong id="shelf-rows-val">3단</strong></label>
+            <input id="shelf-rows-input" type="range" min="1" max="6" step="1" value="3" />
+          </div>
+
+          <div class="field">
+            <label for="shelf-cols-input">칸 수 (세로 칸막이): <strong id="shelf-cols-val">1칸</strong></label>
+            <input id="shelf-cols-input" type="range" min="1" max="4" step="1" value="1" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>책장 디자인 테마</label>
+          <div id="shelf-theme-presets" class="theme-presets"></div>
+        </div>
+
+        <div class="meta-grid">
+          <div class="field">
+            <label for="shelf-frame-color">프레임 · 선반 색</label>
+            <input id="shelf-frame-color" type="color" value="#6d472c" />
+          </div>
+          <div class="field">
+            <label for="shelf-back-color">뒷판 색</label>
+            <input id="shelf-back-color" type="color" value="#e7dac8" />
+          </div>
+        </div>
+
+        <div class="shelf-mini-preview-wrap">
+          <span class="preview-title">책장 구조 미리보기</span>
+          <div id="shelf-mini-preview" class="shelf-mini-preview"></div>
+        </div>
+
+        <div class="memo-footer">
+          <button id="delete-shelf-btn" class="delete-btn hidden" type="button">책장 삭제</button>
+          <button class="save-btn" type="submit">적용</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 책 상세 보기 모달 (읽기 전용) -->
+  <div id="book-detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+    <div class="modal-card detail-modal-card">
+      <div class="memo-header">
+        <span id="detail-status-badge" class="memo-badge">완독</span>
+        <div class="memo-header-actions">
+          <button id="detail-namuwiki-btn" class="namuwiki-btn" type="button">나무위키 ↗</button>
+          <button id="close-detail-modal-btn" class="close-btn" type="button" aria-label="닫기">×</button>
+        </div>
+      </div>
+
+      <div id="detail-body" class="detail-body"></div>
+
+      <div class="memo-footer">
+        <button id="detail-edit-btn" class="save-btn" type="button">수정하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 소품 추가 / 크기·식물 설정 모달 -->
+  <div id="prop-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="prop-modal-title">
+    <div class="modal-card">
+      <div class="memo-header">
+        <span id="prop-modal-title" class="memo-badge">책장 소품 놓기</span>
+        <button id="close-prop-modal-btn" class="close-btn" type="button" aria-label="닫기">×</button>
+      </div>
+
+      <form id="prop-form" class="memo-form">
+        <div class="field">
+          <label>식물 · 꽃</label>
+          <div id="plant-options" class="prop-options-grid"></div>
+        </div>
+
+        <div class="field">
+          <label>기타 소품</label>
+          <div id="other-prop-options" class="prop-options-grid"></div>
+        </div>
+
+        <div class="field">
+          <label for="prop-size-input">소품 크기: <strong id="prop-size-val">보통 (42px)</strong></label>
+          <input id="prop-size-input" type="range" min="26" max="84" step="2" value="42" />
+        </div>
+
+        <div class="field">
+          <label>놓을 위치</label>
+          <div id="prop-placement-options" class="style-options">
+            <button type="button" class="prop-place-btn active" data-place="inside">책장 안</button>
+            <button type="button" class="prop-place-btn" data-place="top">책장 위</button>
+          </div>
+        </div>
+
+        <div class="meta-grid">
+          <div class="field">
+            <label for="prop-x-input">가로 위치: <strong id="prop-x-val">82%</strong></label>
+            <input id="prop-x-input" type="range" min="6" max="94" step="1" value="82" />
+          </div>
+          <div class="field">
+            <label for="prop-y-input">높이 (바닥 기준): <strong id="prop-y-val">0px</strong></label>
+            <input id="prop-y-input" type="range" min="0" max="110" step="2" value="0" />
+          </div>
+        </div>
+
+        <div class="prop-preview-wrap">
+          <span class="preview-title">미리보기</span>
+          <div id="prop-preview-box" class="prop-preview-box">
+            <span id="prop-preview-icon">🪴</span>
+          </div>
+        </div>
+
+        <div class="memo-footer">
+          <button id="delete-prop-btn" class="delete-btn hidden" type="button">치우기</button>
+          <button class="save-btn" type="submit">놓기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 배경 효과 & 스티커 오버레이 -->
+  <div id="weather-overlay" class="weather-overlay" aria-hidden="true"></div>
+  <div id="sticker-layer" class="sticker-layer" aria-label="배경 스티커 영역"></div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
